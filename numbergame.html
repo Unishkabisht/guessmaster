@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Neon Number Guess</title>
+  <style>
+    :root{
+      --bg0:#050712;
+      --bg1:#0a1230;
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.10);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+      --line: rgba(255,255,255,.14);
+      --good:#2dffb5;
+      --bad:#ff3b6a;
+      --a:#7c5cff;
+      --b:#00d4ff;
+      --c:#ff4fd8;
+      --shadow: 0 20px 60px rgba(0,0,0,.55);
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 15% 10%, rgba(124,92,255,.35), transparent 55%),
+        radial-gradient(900px 600px at 80% 20%, rgba(0,212,255,.25), transparent 55%),
+        radial-gradient(1000px 700px at 50% 90%, rgba(255,79,216,.20), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    .bg-grid{
+      position:fixed; inset:0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(800px 500px at 50% 20%, rgba(0,0,0,1), rgba(0,0,0,.15) 65%, rgba(0,0,0,0) 80%);
+      pointer-events:none;
+      opacity:.55;
+    }
+
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px 16px;
+      position:relative;
+    }
+
+    .card{
+      width:min(980px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: conic-gradient(from 180deg, rgba(124,92,255,.0), rgba(124,92,255,.55), rgba(0,212,255,.45), rgba(255,79,216,.35), rgba(124,92,255,.0));
+      opacity:.55;
+      filter: blur(18px);
+      z-index:0;
+      pointer-events:none;
+    }
+
+    .card > *{ position:relative; z-index:1; }
+
+    header{
+      padding: 22px 22px 14px;
+      display:flex;
+      gap:14px;
+      align-items:flex-start;
+      justify-content:space-between;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(0,0,0,.15), transparent);
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .logo{
+      width:42px; height:42px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), transparent 55%),
+        linear-gradient(135deg, rgba(124,92,255,.95), rgba(0,212,255,.85));
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow: 0 0 24px rgba(124,92,255,.35);
+      position:relative;
+      overflow:hidden;
+    }
+
+    .logo::after{
+      content:"";
+      position:absolute; inset:-30px;
+      background: conic-gradient(from 0deg, rgba(255,255,255,.0), rgba(255,255,255,.35), rgba(255,255,255,.0));
+      animation: spin 3.6s linear infinite;
+      opacity:.7;
+    }
+
+    @keyframes spin{ to{ transform:rotate(360deg);} }
+
+    h1{
+      margin:0;
+      font-size: 18px;
+      letter-spacing:.2px;
+      font-weight: 750;
+    }
+
+    .subtitle{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .top-metrics{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      justify-content:flex-end;
+    }
+
+    .pill{
+      padding:10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      backdrop-filter: blur(8px);
+      min-width: 142px;
+    }
+
+    .pill .k{
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom:6px;
+    }
+
+    .pill .v{
+      font-weight: 820;
+      letter-spacing:.2px;
+      font-size: 16px;
+      display:flex;
+      gap:8px;
+      align-items:baseline;
+    }
+
+    .dot{
+      width:9px; height:9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(124,92,255,1), rgba(0,212,255,1));
+      box-shadow: 0 0 14px rgba(0,212,255,.45);
+      display:inline-block;
+    }
+
+    main{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 16px;
+      padding: 18px 18px 22px;
+    }
+
+    @media (max-width: 860px){
+      main{ grid-template-columns: 1fr; }
+      .pill{ min-width: 130px; }
+    }
+
+    .panel{
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .panel h2{
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing:.25px;
+      color: rgba(255,255,255,.86);
+      font-weight: 760;
+    }
+
+    .big{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items:center;
+    }
+
+    .prompt{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .status{
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .status .label{ color: var(--muted); font-size: 12px; margin-bottom:6px; }
+    .status .msg{ font-weight: 820; font-size: 16px; }
+
+    .glow-good{
+      color: var(--good);
+      text-shadow: 0 0 18px rgba(45,255,181,.35);
+      border-color: rgba(45,255,181,.25);
+      background: linear-gradient(180deg, rgba(45,255,181,.10), rgba(255,255,255,.04));
+    }
+
+    .glow-bad{
+      color: var(--bad);
+      text-shadow: 0 0 18px rgba(255,59,106,.35);
+      border-color: rgba(255,59,106,.25);
+      background: linear-gradient(180deg, rgba(255,59,106,.11), rgba(255,255,255,.04));
+    }
+
+    .numDial{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background:
+        radial-gradient(500px 140px at 50% 0%, rgba(124,92,255,.18), transparent 70%),
+        rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+
+    .target{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .target .k{ color: var(--muted); font-size: 12px; }
+    .target .v{
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing:.6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hintBar{
+      width: 190px;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      overflow:hidden;
+      flex: 0 0 auto;
+    }
+
+    .hintFill{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, rgba(124,92,255,1), rgba(0,212,255,1), rgba(255,79,216,1));
+      box-shadow: 0 0 18px rgba(0,212,255,.35);
+      transition: width .35s ease;
+    }
+
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items:center;
+      margin-top: 4px;
+    }
+
+    .controls input{
+      width:100%;
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.20);
+      color: var(--text);
+      outline:none;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing:.2px;
+    }
+
+    .controls input:focus{
+      border-color: rgba(0,212,255,.45);
+      box-shadow: 0 0 0 4px rgba(0,212,255,.15);
+    }
+
+    button{
+      cursor:pointer;
+      border:0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-weight: 900;
+      letter-spacing:.3px;
+      color: rgba(10,10,20,.95);
+      background: linear-gradient(135deg, rgba(0,212,255,1), rgba(124,92,255,1));
+      box-shadow: 0 12px 28px rgba(124,92,255,.25);
+      transition: transform .12s ease, filter .12s ease;
+      min-width: 124px;
+    }
+
+    button:hover{ transform: translateY(-1px); filter: brightness(1.05); }
+    button:active{ transform: translateY(0px); filter: brightness(.98); }
+
+    .secondaryRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 12px;
+    }
+
+    .ghost{
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow:none;
+      font-weight: 850;
+    }
+
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+    }
+
+    .history{
+      max-height: 290px;
+      overflow:auto;
+      padding-right: 6px;
+    }
+
+    .history::-webkit-scrollbar{ width: 10px; }
+    .history::-webkit-scrollbar-thumb{ background: rgba(255,255,255,.14); border-radius:999px; }
+
+    .item{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+
+    .item .left{
+      display:flex;
+      flex-direction:column;
+      gap:3px;
+    }
+
+    .item .n{
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing:.2px;
+    }
+
+    .item .s{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge{
+      font-size: 12px;
+      font-weight: 900;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      white-space:nowrap;
+    }
+
+    .badge.good{ border-color: rgba(45,255,181,.28); background: rgba(45,255,181,.10); color: var(--good); }
+    .badge.bad{ border-color: rgba(255,59,106,.28); background: rgba(255,59,106,.10); color: var(--bad); }
+    .badge.neutral{ color: rgba(255,255,255,.82); }
+
+    .foot{
+      padding: 0 18px 18px;
+      color: rgba(255,255,255,.55);
+      font-size: 12px;
+      display:flex;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap:wrap;
+    }
+
+    .kbd{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .key{
+      font-weight: 900;
+      padding: 5px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.8);
+    }
+
+    /* Tiny confetti */
+    .confetti{
+      position:fixed; inset:0;
+      pointer-events:none;
+      z-index:10;
+      display:none;
+    }
+
+    .confetti.show{ display:block; }
+    .piece{
+      position:absolute;
+      width:10px; height:16px;
+      border-radius: 3px;
+      animation: fall 900ms ease-out forwards;
+      opacity:.95;
+      transform: translateY(-20px) rotate(0deg);
+      filter: drop-shadow(0 10px 12px rgba(0,0,0,.35));
+    }
+
+    @keyframes fall{
+      to{ transform: translateY(110vh) rotate(260deg); opacity:1; }
+    }
+
+    .srOnly{
+      position:absolute;
+      width:1px; height:1px;
+      padding:0; margin:-1px;
+      overflow:hidden;
+      clip: rect(0,0,0,0);
+      white-space:nowrap;
+      border:0;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Neon number guessing game">
+      <header>
+        <div class="title">
+          <div class="brand">
+            <div class="logo" aria-hidden="true"></div>
+            <div>
+              <h1>Neon Number Guess</h1>
+              <p class="subtitle">Guess the secret number. Get visual heat feedback. Beat your streak.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-metrics">
+          <div class="pill">
+            <div class="k">Round</div>
+            <div class="v"><span class="dot" aria-hidden="true"></span><span id="roundNum">1</span></div>
+          </div>
+          <div class="pill">
+            <div class="k">Attempts</div>
+            <div class="v"><span class="dot" aria-hidden="true" style="background:linear-gradient(180deg, rgba(255,79,216,1), rgba(124,92,255,1)); box-shadow:0 0 14px rgba(255,79,216,.35)"></span><span id="attempts">0</span></div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="panel">
+          <h2>Play</h2>
+
+          <div class="big">
+            <div class="prompt">
+              <div class="status" id="statusBox">
+                <div class="label">Status</div>
+                <div class="msg" id="statusMsg">Make your first guess.</div>
+              </div>
+
+              <div class="numDial" aria-label="Target visualization">
+                <div class="target">
+                  <div class="k">Secret</div>
+                  <div class="v" id="secretDisplay">???</div>
+                </div>
+                <div>
+                  <div class="hintBar" aria-label="How close you are">
+                    <div class="hintFill" id="hintFill"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <label class="srOnly" for="guessInput">Enter your guess</label>
+              <input id="guessInput" inputmode="numeric" type="number" placeholder="Type a number" min="1" />
+              <button id="guessBtn" type="button">Guess</button>
+            </div>
+
+            <div class="secondaryRow">
+              <button id="newRangeBtn" type="button" class="ghost">New Round</button>
+              <button id="revealBtn" type="button" class="ghost">Reveal Hint</button>
+              <button id="autoBtn" type="button" class="ghost">Auto-Play</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <h2>History</h2>
+          <div class="list history" id="history"></div>
+        </aside>
+      </main>
+
+      <div class="foot">
+        <div class="kbd">Tip: Press <span class="key">Enter</span> to submit.</div>
+        <div id="rangeText">Range: 1–100</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const secretDisplay = document.getElementById('secretDisplay');
+      const hintFill = document.getElementById('hintFill');
+      const statusBox = document.getElementById('statusBox');
+      const statusMsg = document.getElementById('statusMsg');
+      const attemptsEl = document.getElementById('attempts');
+      const roundNumEl = document.getElementById('roundNum');
+      const historyEl = document.getElementById('history');
+      const guessInput = document.getElementById('guessInput');
+      const guessBtn = document.getElementById('guessBtn');
+      const rangeText = document.getElementById('rangeText');
+      const newRangeBtn = document.getElementById('newRangeBtn');
+      const revealBtn = document.getElementById('revealBtn');
+      const autoBtn = document.getElementById('autoBtn');
+      const confettiRoot = document.getElementById('confetti');
+
+      let round = 1;
+      let attempts = 0;
+      let min = 1;
+      let max = 100;
+      let secret = 0;
+      let lastGuess = null;
+      let autoTimer = null;
+      let autoOn = false;
+
+      const pickRange = () => {
+        // Keeps it simple but “extra”: range scales with round.
+        const size = Math.min(300, 100 + (round - 1) * 25);
+        min = 1;
+        max = min + size - 1;
+      };
+
+      const reset = () => {
+        if (autoTimer) clearTimeout(autoTimer);
+        autoTimer = null;
+        autoOn = false;
+        autoBtn.textContent = 'Auto-Play';
+
+        attempts = 0;
+        lastGuess = null;
+        attemptsEl.textContent = attempts;
+
+        pickRange();
+        secret = Math.floor(Math.random() * (max - min + 1)) + min;
+
+        secretDisplay.textContent = '???';
+        statusBox.classList.remove('glow-good', 'glow-bad');
+        statusMsg.textContent = 'Make your first guess.';
+
+        hintFill.style.width = '0%';
+        historyEl.innerHTML = '';
+
+        rangeText.textContent = `Range: ${min}–${max}`;
+        guessInput.min = min;
+        guessInput.max = max;
+        guessInput.value = '';
+        guessInput.disabled = false;
+        guessBtn.disabled = false;
+        guessInput.focus();
+      };
+
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+      const closeness = (guess) => {
+        // 0..1 where 1 = perfect
+        const dist = Math.abs(secret - guess);
+        const span = (max - min);
+        const raw = 1 - (dist / span);
+        return clamp(raw, 0, 1);
+      };
+
+      const heatToText = (c) => {
+        if (c >= 0.995) return { label: 'Perfect!', kind: 'good' };
+        if (c >= 0.85) return { label: 'Extremely close', kind: 'good' };
+        if (c >= 0.65) return { label: 'Very warm', kind: 'neutral' };
+        if (c >= 0.45) return { label: 'Warm', kind: 'neutral' };
+        if (c >= 0.25) return { label: 'Cold', kind: 'neutral' };
+        return { label: 'Freezing', kind: 'bad' };
+      };
+
+      const directionText = (guess) => {
+        if (guess < secret) return 'Too low';
+        if (guess > secret) return 'Too high';
+        return 'Correct!';
+      };
+
+      const addHistory = ({ guess, c, dir }) => {
+        const badgeKind = (dir === 'Correct!') ? 'good' : (dir === 'Too low' || dir === 'Too high') ? 'neutral' : 'neutral';
+        const heat = heatToText(c);
+
+        const item = document.createElement('div');
+        item.className = 'item';
+
+        const left = document.createElement('div');
+        left.className = 'left';
+
+        const n = document.createElement('div');
+        n.className = 'n';
+        n.textContent = `#${attempts}  Guess: ${guess}`;
+
+        const s = document.createElement('div');
+        s.className = 's';
+        s.textContent = `${dir} • ${heat.label}`;
+
+        left.appendChild(n);
+        left.appendChild(s);
+
+        const badge = document.createElement('div');
+        badge.className = 'badge ' + (dir === 'Correct!' ? 'good' : (heat.kind === 'bad' ? 'bad' : 'neutral'));
+        badge.textContent = `${Math.round(c*100)}%`;
+
+        item.appendChild(left);
+        item.appendChild(badge);
+        historyEl.prepend(item);
+      };
+
+      const popConfetti = () => {
+        const colors = ['#7c5cff','#00d4ff','#ff4fd8','#2dffb5','#ffd166','#66f0ff'];
+        const count = 28;
+        confettiRoot.innerHTML = '';
+        confettiRoot.classList.add('show');
+
+        for (let i=0; i<count; i++){
+          const piece = document.createElement('div');
+          piece.className = 'piece';
+          const left = Math.random() * 100;
+          const delay = Math.random() * 140;
+          const duration = 760 + Math.random() * 360;
+          const w = 7 + Math.random() * 10;
+          const h = 10 + Math.random() * 16;
+          piece.style.left = left + 'vw';
+          piece.style.top = (-5 - Math.random()*25) + 'px';
+          piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+          piece.style.width = w + 'px';
+          piece.style.height = h + 'px';
+          piece.style.animationDelay = delay + 'ms';
+          piece.style.animationDuration = duration + 'ms';
+          piece.style.transform = `translateY(-10px) rotate(${Math.random()*360}deg)`;
+          confettiRoot.appendChild(piece);
+        }
+
+        setTimeout(() => confettiRoot.classList.remove('show'), 1200);
+      };
+
+      const submitGuess = () => {
+        if (guessBtn.disabled) return;
+        const raw = guessInput.value;
+        if (raw === '' || raw === null) return;
+
+        const guess = Number(raw);
+        if (!Number.isFinite(guess)) return;
+
+        if (!Number.isInteger(guess)){
+          statusBox.classList.remove('glow-good','glow-bad');
+          statusMsg.textContent = 'Enter a whole number.';
+          return;
+        }
+
+        if (guess < min || guess > max){
+          statusBox.classList.remove('glow-good','glow-bad');
+          statusMsg.textContent = `Guess must be within ${min}–${max}.`;
+          return;
+        }
+
+        attempts++;
+        attemptsEl.textContent = attempts;
+        lastGuess = guess;
+
+        const c = closeness(guess);
+        const pct = Math.round(c * 100);
+        hintFill.style.width = pct + '%';
+
+        const dir = directionText(guess);
+        addHistory({ guess, c, dir });
+
+        if (dir === 'Correct!'){
+          statusBox.classList.remove('glow-bad');
+          statusBox.classList.add('glow-good');
+          statusMsg.textContent = `You nailed it — ${secret}!`;
+          secretDisplay.textContent = secret;
+
+          guessInput.disabled = true;
+          guessBtn.disabled = true;
+          popConfetti();
+
+          roundNumEl.textContent = String(round);
+          // Next round after a short moment
+          setTimeout(() => {
+            round++;
+            roundNumEl.textContent = String(round);
+            reset();
+          }, 1200);
+          return;
+        }
+
+        // Non-correct feedback styling
+        statusBox.classList.remove('glow-good');
+        if (pct < 30){
+          statusBox.classList.add('glow-bad');
+        } else {
+          statusBox.classList.remove('glow-bad');
+        }
+
+        const heat = heatToText(c);
+        statusMsg.textContent = `${dir}. ${heat.label}.`;
+      };
+
+      guessBtn.addEventListener('click', submitGuess);
+      guessInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitGuess();
+      });
+
+      newRangeBtn.addEventListener('click', () => {
+        round++;
+        roundNumEl.textContent = String(round);
+        reset();
+      });
+
+      revealBtn.addEventListener('click', () => {
+        // “Reveal hint”: show ± range around secret based on a rough difficulty.
+        // It’s still secret, but gives a visual clue.
+        if (autoOn) return;
+
+        // Make it feel alive: update hint bar to a mid value without disclosing secret.
+        const mid = Math.floor((min + max) / 2);
+        const c = closeness(mid);
+        hintFill.style.width = Math.round(c * 100) + '%';
+
+        const low = Math.max(min, secret - Math.floor((max-min)/6));
+        const high = Math.min(max, secret + Math.floor((max-min)/6));
+        statusBox.classList.remove('glow-bad','glow-good');
+        statusMsg.textContent = `Hint: Secret is likely between ${low} and ${high}.`;
+      });
+
+      const autoPlay = () => {
+        if (autoOn) return;
+        autoOn = true;
+        autoBtn.textContent = 'Auto-Playing…';
+
+        // binary search strategy (fast)
+        let lo = min;
+        let hi = max;
+        let steps = 0;
+
+        const tick = () => {
+          if (!autoOn) return;
+          if (guessBtn.disabled) {
+            autoOn = false;
+            autoBtn.textContent = 'Auto-Play';
+            return;
+          }
+
+          if (lo > hi){
+            autoOn = false;
+            autoBtn.textContent = 'Auto-Play';
+            return;
+          }
+
+          const g = Math.floor((lo + hi) / 2);
+          steps++;
+
+          guessInput.value = g;
+          // compute direction without extra UI delays
+          attempts++;
+          attemptsEl.textContent = attempts;
+
+          const c = closeness(g);
+          hintFill.style.width = Math.round(c*100) + '%';
+          const dir = directionText(g);
+          addHistory({ guess: g, c, dir });
+
+          if (dir === 'Correct!'){
+            statusBox.classList.remove('glow-bad');
+            statusBox.classList.add('glow-good');
+            statusMsg.textContent = `Auto found it — ${secret}!`;
+            secretDisplay.textContent = secret;
+            guessInput.disabled = true;
+            guessBtn.disabled = true;
+            popConfetti();
+            autoOn = false;
+            autoBtn.textContent = 'Auto-Play';
+            return;
+          }
+
+          statusBox.classList.remove('glow-good');
+          if (Math.round(c*100) < 30) statusBox.classList.add('glow-bad');
+
+          const heat = heatToText(c);
+          statusMsg.textContent = `${dir}. ${heat.label}.`;
+
+          if (g < secret) lo = g + 1;
+          else hi = g - 1;
+
+          autoTimer = setTimeout(tick, 380);
+        };
+
+        autoTimer = setTimeout(tick, 250);
+      };
+
+      autoBtn.addEventListener('click', () => {
+        if (guessBtn.disabled) return;
+        autoPlay();
+      });
+
+      // Start game
+      reset();
+    })();
+  </script>
+</body>
+</html>
